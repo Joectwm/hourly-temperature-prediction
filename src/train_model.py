@@ -5,6 +5,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error
+import joblib
 
 def load_data(csv_path):
     df = pd.read_csv(csv_path, na_values=["M"])
@@ -89,8 +90,24 @@ def train_model(train):
         
     return models
     
-def save_model():
-    pass
+def save_model(best_name, best_model, scores, test_mae, version='v1'):
+    project_folder = Path(__file__).resolve().parent.parent
+    model_folder = project_folder/'models'
+    model_folder.mkdir(parents=True, exist_ok=True)
+    model_name = best_name.lower().replace(" ","_")
+    output_path = model_folder / f'{model_name}_{version}.joblib'
+    
+    artifact = {
+        'method': best_name,
+        'model' : best_model,
+        'features': ['tmpf'],
+        'target': 'next_hour_temperature(at_:51)',
+        'validation_scores': scores,
+        "test_mae": test_mae,    
+    }
+    
+    joblib.dump(artifact,output_path)
+    print(f'\nSaved model to {output_path}')
     
 def model_evalution(model,data):
     X = data[['tmpf']]
@@ -170,6 +187,8 @@ def main():
         test_mae = model_evalution(best_model,test)
     
     print(f'Final test MAE: {test_mae:.4f} °F')
+    
+    save_model(best_name, best_model, scores, test_mae)
     
 
 if __name__ == "__main__":
